@@ -1,0 +1,28 @@
+# Created by venv; see https://docs.python.org/3/library/venv.html
+.env
+config/credentials.php
+cubbit-credentials.php
+
+# Cache
+cache/
+*/cache/*
+pattern-cache/
+tensor-cache/
+
+# WordPress specific
+wp-config.php
+wp-config-local.php
+
+# Dependencies
+vendor/
+node_modules/
+
+# Development
+.vscode/
+.idea/
+*.log
+debug.log
+
+# OS Generated
+.DS_Store
+Thumbs.db
