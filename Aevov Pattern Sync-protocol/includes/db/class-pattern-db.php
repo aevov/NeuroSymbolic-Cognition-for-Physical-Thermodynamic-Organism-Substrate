@@ -1,13 +1,14 @@
 <?php
 
+namespace APS\DB;
+
 class APS_Pattern_DB {
     private $wpdb;
     private $table_name;
     
-    public function __construct() {
-        global $wpdb;
-        $this->wpdb = $wpdb;
-        $this->table_name = $wpdb->prefix . 'aps_patterns';
+    public function __construct($wpdb = null) {
+        $this->wpdb = $wpdb ?? $GLOBALS['wpdb'];
+        $this->table_name = $this->wpdb->prefix . 'aps_patterns';
     }
 
     public function create_tables() {

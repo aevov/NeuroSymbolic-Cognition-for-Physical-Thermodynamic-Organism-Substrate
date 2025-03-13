@@ -1,3 +1,5 @@
+<?php
+
 namespace APS\Pattern;
 
 class PatternStorage {

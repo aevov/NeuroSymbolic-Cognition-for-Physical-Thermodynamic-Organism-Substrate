@@ -1,19 +1,18 @@
 <?php
+
 namespace APS\Analysis;
 
 class APS_Embedding_Generator {
     private $cache;
     private $pattern_analyzer;
+    private $bloom_integration;
     
-    public function __construct() {
-        $this->cache = new APS_Cache();
-        $this->pattern_analyzer = new PatternAnalyzer();
-        $this->bloom_integration = new APS_BLOOM_Integration();
+    public function __construct(APS_Cache $cache, PatternAnalyzer $pattern_analyzer, APS_BLOOM_Integration $bloom_integration) {
+        $this->cache = $cache;
+        $this->pattern_analyzer = $pattern_analyzer;
+        $this->bloom_integration = $bloom_integration;
     }
 
-    /**
-     * Generate embeddings from input data
-     */
     public function generate_embeddings($data, $options = []) {
         $cache_key = 'embedding_' . md5(serialize($data));
         
@@ -42,9 +41,6 @@ class APS_Embedding_Generator {
         return $embedding;
     }
 
-        /**
-     * Generate text embeddings using BLOOM integration
-     */
     private function generate_text_embedding($text) {
         try {
             if (!$this->bloom_integration->is_available()) {
@@ -62,7 +58,8 @@ class APS_Embedding_Generator {
             ]);
             
             if (!empty($response['features']['vector'])) {
-                return $response['features']['vector'];
+                $bloom_confidence = $this->calculate_bloom_confidence($response);
+                return $this->combine_embeddings($response['features']['vector'], $this->pattern_analyzer->extract_features($text)['vector'], $bloom_confidence);
             }
             
             throw new \Exception('Empty embedding returned from BLOOM');
@@ -73,9 +70,6 @@ class APS_Embedding_Generator {
         }
     }
 
-    /**
-     * Generate image embeddings using BLOOM integration
-     */
     private function generate_image_embedding($image_data) {
         try {
             if (!$this->bloom_integration->is_available()) {
@@ -93,7 +87,8 @@ class APS_Embedding_Generator {
             ]);
             
             if (!empty($response['features']['vector'])) {
-                return $response['features']['vector'];
+                $bloom_confidence = $this->calculate_bloom_confidence($response);
+                return $this->combine_embeddings($response['features']['vector'], $this->pattern_analyzer->extract_features($image_data)['vector'], $bloom_confidence);
             }
             
             throw new \Exception('Empty embedding returned from BLOOM');
@@ -104,17 +99,11 @@ class APS_Embedding_Generator {
         }
     }
 
-    /**
-     * Generate tensor embeddings by flattening and normalizing
-     */
     private function generate_tensor_embedding($tensor) {
         $flattened = $this->flatten_tensor($tensor);
         return $this->normalize_vector($flattened);
     }
 
-    /**
-     * Normalize vector to unit length
-     */
     private function normalize_vector($vector) {
         $magnitude = sqrt(array_sum(array_map(function($x) {
             return $x * $x;
@@ -129,9 +118,6 @@ class APS_Embedding_Generator {
         }, $vector);
     }
 
-    /**
-     * Flatten a tensor into a 1D vector
-     */
     private function flatten_tensor($tensor) {
         $flattened = [];
         $stack = [$tensor];
@@ -148,5 +134,27 @@ class APS_Embedding_Generator {
             }
         }
         return array_reverse($flattened); 
-    }    
+    }
+
+    // New Method for Combining Embeddings
+    private function combine_embeddings($neural_embedding, $symbolic_embedding, $neural_confidence) {
+        $symbolic_confidence = $this->pattern_analyzer->get_confidence_score($symbolic_embedding);
+
+        // Calculate the weighted average of both embeddings based on their confidence scores
+        $weighted_neural = array_map(function($x) use ($neural_confidence) {
+            return $x * $neural_confidence;
+        }, $neural_embedding);
+        
+        $weighted_symbolic = array_map(function($x) use ($symbolic_confidence) {
+            return $x * $symbolic_confidence;
+        }, $symbolic_embedding);
+
+        // Combine the weighted embeddings
+        $combined_embedding = array_map(function($neural, $symbolic) {
+            return $neural + $symbolic;
+        }, $weighted_neural, $weighted_symbolic);
+
+        // Normalize the combined embedding
+        return $this->normalize_vector($combined_embedding);
+    }
 }

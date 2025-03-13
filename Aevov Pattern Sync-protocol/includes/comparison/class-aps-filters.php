@@ -1,14 +1,18 @@
 <?php
-
 /**
  * includes/comparison/class-aps-filters.php
  */
 class APS_Filters {
     private $pre_filters = [];
     private $post_filters = [];
-    
-    public function __construct() {
-        $this->register_default_filters();
+
+    public function __construct(array $pre_filters = [], array $post_filters = []) {
+        $this->pre_filters = $pre_filters;
+        $this->post_filters = $post_filters;
+
+        if (empty($pre_filters) && empty($post_filters)) {
+            $this->register_default_filters();
+        }
     }
 
     private function register_default_filters() {
@@ -48,7 +52,7 @@ class APS_Filters {
         $normalized = [];
         foreach ($data as $key => $value) {
             if (is_numeric($value)) {
-                $normalized[$key] = $this->normalize_numeric_value($value);
+                $normalized[$key] = self::normalize_numeric_value($value);
             } elseif (is_array($value)) {
                 $normalized[$key] = $this->normalize_comparison_data($value);
             } else {
@@ -59,7 +63,7 @@ class APS_Filters {
         return $normalized;
     }
 
-    private function normalize_numeric_value($value) {
+    private static function normalize_numeric_value($value) {
         if ($value === 0) return 0;
         return ($value - min($value, 0)) / (max(abs($value), 1));
     }

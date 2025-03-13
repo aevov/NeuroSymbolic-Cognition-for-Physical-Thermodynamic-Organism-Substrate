@@ -1,4 +1,5 @@
 <?php
+
 namespace APS\Analysis;
 
 class PatternAnalyzer {
@@ -10,8 +11,12 @@ class PatternAnalyzer {
         'relational' => 0.3
     ];
     
-    public function __construct() {
-        $this->confidence_threshold = get_option('aps_confidence_threshold', 0.75);
+    public function __construct($confidence_threshold = null, $feature_weights = null) {
+        $this->confidence_threshold = $confidence_threshold ?? get_option('aps_confidence_threshold', 0.75);
+        
+        if ($feature_weights !== null) {
+            $this->feature_weights = $feature_weights;
+        }
     }
 
     public function analyze_pattern($data) {

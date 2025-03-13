@@ -1,4 +1,5 @@
 <?php
+
 class APS_Performance_Monitor {
     private $metrics_db;
     private $cache;
@@ -6,10 +7,14 @@ class APS_Performance_Monitor {
     private $check_interval = 60;
     private $alert_manager;
 
-    public function __construct() {
-        $this->metrics_db = new APS_Metrics_DB();
-        $this->cache = new APS_Cache();
-        $this->alert_manager = new APS_Alert_Manager();
+    public function __construct(
+        APS_MetricsDB $metrics_db,
+        APS_Cache $cache,
+        APS_Alert_Manager $alert_manager
+    ) {
+        $this->metrics_db = $metrics_db;
+        $this->cache = $cache;
+        $this->alert_manager = $alert_manager;
         $this->init_thresholds();
         $this->init_hooks();
     }

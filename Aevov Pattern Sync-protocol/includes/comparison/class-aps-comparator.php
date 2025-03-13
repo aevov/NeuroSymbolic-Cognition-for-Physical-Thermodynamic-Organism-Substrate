@@ -6,17 +6,24 @@ class APS_Comparator {
     private $pattern_engine;
     private $tensor_engine;
     private $hybrid_engine;
-    private $rules;
+    private $rule_engine; 
     private $filters;
     private $bloom_integration;
     
-    public function __construct() {
-        $this->pattern_engine = new APS_Pattern_Engine();
-        $this->tensor_engine = new APS_Tensor_Engine();
-        $this->hybrid_engine = new APS_Hybrid_Engine();
-        $this->rules = new APS_Rules();
-        $this->filters = new APS_Filters();
-        $this->bloom_integration = new APS_BLOOM_Integration();
+    public function __construct(
+        APS_Pattern_Engine $pattern_engine, 
+        APS_Tensor_Engine $tensor_engine, 
+        APS_Hybrid_Engine $hybrid_engine, 
+        APS_Rule_Engine $rule_engine,  
+        APS_Filters $filters, 
+        APS_BLOOM_Integration $bloom_integration
+    ) {
+        $this->pattern_engine = $pattern_engine;
+        $this->tensor_engine = $tensor_engine;
+        $this->hybrid_engine = $hybrid_engine;
+        $this->rule_engine = $rule_engine;
+        $this->filters = $filters;
+        $this->bloom_integration = $bloom_integration;
     }
 
     public function compare_patterns($items, $options = []) {
@@ -48,17 +55,20 @@ class APS_Comparator {
     }
 
     private function prepare_comparison_items($items) {
-        $prepared = [];
+        $prepared_items = [];
         
         foreach ($items as $item) {
-            if (is_array($item)) {
-                $prepared[] = $this->validate_and_prepare_item($item);
-            } elseif (is_string($item)) {
-                $prepared[] = $this->load_item_by_identifier($item);
+            // Validate PATTERN STRUCTURE (not comparison result)
+            $validation = $this->rule_engine->validate_pattern($item);
+            
+            if ($validation !== true) {
+                throw new Exception("Invalid pattern structure: " . json_encode($validation));
             }
+            
+            $prepared_items[] = $item;
         }
-
-        return $prepared;
+        
+        return $prepared_items;
     }
 
     private function select_comparison_engine($items, $options) {

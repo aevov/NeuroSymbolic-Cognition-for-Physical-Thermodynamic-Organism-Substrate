@@ -5,8 +5,9 @@ namespace APS\Analysis;
 class SymbolicPatternAnalyzer {
     private $confidence_threshold;
 
-    public function __construct() {
-        $this->confidence_threshold = get_option('aps_confidence_threshold', 0.75);
+    public function __construct($pattern_analyzer = null, $confidence_threshold = null) {
+        $this->pattern_analyzer = $pattern_analyzer ?? new PatternAnalyzer();
+        $this->confidence_threshold = $confidence_threshold ?? get_option('aps_confidence_threshold', 0.75);
     }
 
     public function analyze_pattern($data) {

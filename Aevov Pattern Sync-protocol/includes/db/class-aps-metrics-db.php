@@ -15,11 +15,14 @@ class MetricsDB {
     private $batch_size = 100;
     private $batch_data = [];
     
-    public function __construct() {
-        global $wpdb;
-        $this->db = $wpdb;
-        $this->metrics_table = $wpdb->prefix . 'aps_metrics';
-        $this->aggregates_table = $wpdb->prefix . 'aps_metrics_aggregates';
+    public function __construct($wpdb = null, $batch_size = null) {
+        $this->db = $wpdb ?? $GLOBALS['wpdb'];
+        $this->metrics_table = $this->db->prefix . 'aps_metrics';
+        $this->aggregates_table = $this->db->prefix . 'aps_metrics_aggregates';
+        
+        if ($batch_size !== null) {
+            $this->batch_size = $batch_size;
+        }
         
         $this->init_hooks();
     }
@@ -29,14 +32,61 @@ class MetricsDB {
         add_action('aps_aggregate_metrics', [$this, 'aggregate_metrics']);
         add_action('aps_cleanup_metrics', [$this, 'cleanup_old_metrics']);
     }
+    
+    public function create_tables() {
+        require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
+        $charset_collate = $this->db->get_charset_collate();
 
-    public function record_metric($type, $name, $value, $dimensions = [], $timestamp = null) {
+        // Raw metrics table
+        $sql = "CREATE TABLE IF NOT EXISTS {$this->metrics_table} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            metric_type varchar(32) NOT NULL,
+            metric_name varchar(64) NOT NULL,
+            metric_value float NOT NULL,
+            dimensions text DEFAULT NULL,
+            site_id bigint(20) NOT NULL,
+            processor_id varchar(36) DEFAULT NULL,
+            timestamp datetime DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY metric_type (metric_type),
+            KEY metric_name (metric_name),
+            KEY site_id (site_id),
+            KEY timestamp (timestamp)
+        ) $charset_collate;";
+        
+        dbDelta($sql);
+        
+        // Aggregated metrics table
+        $sql = "CREATE TABLE IF NOT EXISTS {$this->aggregates_table} (
+            id bigint(20) NOT NULL AUTO_INCREMENT,
+            metric_type varchar(32) NOT NULL,
+            metric_name varchar(64) NOT NULL,
+            site_id bigint(20) NOT NULL,
+            interval_start datetime NOT NULL,
+            min_value float NOT NULL,
+            max_value float NOT NULL,
+            avg_value float NOT NULL,
+            sum_value float NOT NULL,
+            count_value int NOT NULL,
+            created_at datetime DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            KEY metric_type (metric_type),
+            KEY metric_name (metric_name),
+            KEY site_id (site_id),
+            KEY interval_start (interval_start)
+        ) $charset_collate;";
+        
+        dbDelta($sql);
+    }
+
+    public function record_metric($type, $name, $value, $dimensions = [], $timestamp = null, $site_id = null) {
         $metric = [
             'metric_type' => $type,
             'metric_name' => $name,
             'metric_value' => $value,
             'dimensions' => $dimensions ? json_encode($dimensions) : null,
-            'site_id' => get_current_blog_id(),
+            'site_id' => $site_id ?? get_current_blog_id(),
+            'processor_id' => get_option('aps_processor_id'),
             'timestamp' => $timestamp ?? current_time('mysql', true)
         ];
 

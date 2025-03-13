@@ -1,3 +1,5 @@
+<?php
+
 namespace APSTools\Handlers;
 
 class ChunkImportHandler {

@@ -8,6 +8,8 @@
 
 namespace APS\DB;
 
+use APS\Storage\MetricsDB;
+
 class DBOptimizer {
     public function optimize_tables() {
         global $wpdb;
@@ -16,9 +18,14 @@ class DBOptimizer {
             $wpdb->prefix . 'aps_patterns',
             $wpdb->prefix . 'aps_queue',
             $wpdb->prefix . 'aps_metrics',
+            $wpdb->prefix . 'aps_metrics_aggregates',
             $wpdb->prefix . 'aps_alerts',
             $wpdb->prefix . 'aps_sync_log',
-            $wpdb->prefix . 'aps_network_state'
+            $wpdb->prefix . 'aps_network_state',
+            $wpdb->prefix . 'aps_patterns_cache',
+            $wpdb->prefix . 'aps_symbolic_patterns',
+            $wpdb->prefix . 'aps_pattern_relationships',
+            $wpdb->prefix . 'aps_pattern_chunks'
         ];
         
         foreach ($tables as $table) {
@@ -44,12 +51,13 @@ class DBOptimizer {
             $days
         ));
         
-        // Clean up old metrics
-        $wpdb->query($wpdb->prepare(
-            "DELETE FROM {$wpdb->prefix}aps_metrics
-             WHERE timestamp < DATE_SUB(NOW(), INTERVAL %d DAY)",
-            $days
-        ));
+        // Use MetricsDB for metrics cleanup to ensure both tables are handled
+        $metrics_db = new MetricsDB();
+        $metrics_db->cleanup_old_metrics($days);
+        
+        // Clean up pattern cache
+        $pattern_cache_db = new PatternCacheDB();
+        $pattern_cache_db->cleanup_expired();
         
         // Clean up old alerts
         $wpdb->query($wpdb->prepare(

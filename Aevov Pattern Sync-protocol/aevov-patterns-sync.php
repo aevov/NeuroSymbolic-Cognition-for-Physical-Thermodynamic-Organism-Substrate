@@ -24,12 +24,12 @@ final class APS_Plugin {
         return self::$instance;
     }
 
-    private function __construct() {
+    private function __construct($loader = null, $admin = null) {
+        $this->loader = $loader;
+        $this->admin = $admin;
         $this->define_constants();
         add_action('plugins_loaded', [$this, 'initialize'], 0);
     }
-    
-    
 
     private function define_constants() {
         define('APS_VERSION', '1.0.0');
@@ -69,8 +69,13 @@ final class APS_Plugin {
     }
 
     private function init_components() {
-        $this->loader = new Core\Loader();
-        $this->admin = new Admin\Admin();
+        if ($this->loader === null) {
+            $this->loader = new Core\Loader();
+        }
+        
+        if ($this->admin === null) {
+            $this->admin = new Admin\Admin();
+        }
     }
 
     private function init_hooks() {

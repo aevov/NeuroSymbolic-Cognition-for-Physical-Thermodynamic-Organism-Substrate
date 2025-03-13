@@ -19,7 +19,19 @@ class NetworkCache {
      */
     private $prefix = 'aps_net_';
 
-    public function __construct() {
+    public function __construct($default_expiration = null, $cache_group = null, $prefix = null) {
+        if ($default_expiration !== null) {
+            $this->default_expiration = $default_expiration;
+        }
+        
+        if ($cache_group !== null) {
+            $this->cache_group = $cache_group;
+        }
+        
+        if ($prefix !== null) {
+            $this->prefix = $prefix;
+        }
+        
         $this->init_hooks();
     }
 

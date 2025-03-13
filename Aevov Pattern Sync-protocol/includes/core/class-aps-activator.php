@@ -3,12 +3,38 @@
 /**
  * includes/core/class-aps-activator.php
  */
+
+namespace APS\Core;
+
+use APS\Storage\MetricsDB;
+use APS\DB\PatternDB;
+use APS\DB\SyncLogDB;
+
 class APS_Activator {
-    public static function activate() {
+    public static function activate($network_wide = false) {
+        if ($network_wide && is_multisite()) {
+            self::network_activate();
+        } else {
+            self::single_site_activate();
+        }
+    }
+    
+    private static function single_site_activate() {
         self::check_requirements();
         self::create_database_tables();
         self::set_default_options();
         self::create_required_directories();
+        self::setup_scheduled_tasks();
+    }
+    
+    private static function network_activate() {
+        $sites = get_sites(['fields' => 'ids']);
+        
+        foreach ($sites as $site_id) {
+            switch_to_blog($site_id);
+            self::single_site_activate();
+            restore_current_blog();
+        }
     }
 
     private static function check_requirements() {
@@ -24,7 +50,23 @@ class APS_Activator {
     private static function create_database_tables() {
         global $wpdb;
         $charset_collate = $wpdb->get_charset_collate();
-
+    
+        // Create metrics tables using the MetricsDB class
+        $metrics_db = new MetricsDB();
+        $metrics_db->create_tables();
+        
+        // Create pattern tables using the PatternDB class
+        $pattern_db = new PatternDB();
+        $pattern_db->create_tables();
+        
+        // Create pattern cache table using the PatternCacheDB class
+        $pattern_cache_db = new PatternCacheDB();
+        $pattern_cache_db->create_table();
+        
+        // Create sync log table using the SyncLogDB class
+        $sync_log_db = new SyncLogDB();
+        $sync_log_db->create_table();
+    
         // Comparisons table
         $sql = "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}aps_comparisons (
             id bigint(20) NOT NULL AUTO_INCREMENT,
@@ -39,7 +81,7 @@ class APS_Activator {
             UNIQUE KEY comparison_uuid (comparison_uuid),
             KEY status (status)
         ) $charset_collate;";
-
+    
         // Results table
         $sql .= "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}aps_results (
             id bigint(20) NOT NULL AUTO_INCREMENT,
@@ -51,34 +93,11 @@ class APS_Activator {
             PRIMARY KEY  (id),
             KEY comparison_id (comparison_id)
         ) $charset_collate;";
-
-        // Patterns cache table
-        $sql .= "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}aps_patterns_cache (
-            id bigint(20) NOT NULL AUTO_INCREMENT,
-            pattern_hash varchar(64) NOT NULL,
-            pattern_data longtext NOT NULL,
-            cache_expires datetime NOT NULL,
-            created_at datetime DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY  (id),
-            UNIQUE KEY pattern_hash (pattern_hash)
-        ) $charset_collate;";
-
-        // Sync log table
-        $sql .= "CREATE TABLE IF NOT EXISTS {$wpdb->prefix}aps_sync_log (
-            id bigint(20) NOT NULL AUTO_INCREMENT,
-            sync_type varchar(32) NOT NULL,
-            sync_data longtext NOT NULL,
-            status varchar(20) NOT NULL,
-            created_at datetime DEFAULT CURRENT_TIMESTAMP,
-            PRIMARY KEY  (id),
-            KEY sync_type (sync_type),
-            KEY status (status)
-        ) $charset_collate;";
-
+    
         require_once(ABSPATH . 'wp-admin/includes/upgrade.php');
         dbDelta($sql);
     }
-
+    
     private static function set_default_options() {
         $default_options = array(
             'aps_version' => APS_VERSION,
@@ -108,6 +127,32 @@ class APS_Activator {
         $htaccess = $aps_dir . '/.htaccess';
         if (!file_exists($htaccess)) {
             file_put_contents($htaccess, 'Deny from all');
+        }
+    }
+    
+    private static function setup_scheduled_tasks() {
+        if (!wp_next_scheduled('aps_process_queue')) {
+            wp_schedule_event(time(), 'minute', 'aps_process_queue');
+        }
+        
+        if (!wp_next_scheduled('aps_sync_network')) {
+            wp_schedule_event(time(), 'five_minutes', 'aps_sync_network');
+        }
+        
+        if (!wp_next_scheduled('aps_system_health_check')) {
+            wp_schedule_event(time(), 'hourly', 'aps_system_health_check');
+        }
+        
+        if (!wp_next_scheduled('aps_process_metrics')) {
+            wp_schedule_event(time(), 'hourly', 'aps_process_metrics');
+        }
+        
+        if (!wp_next_scheduled('aps_aggregate_metrics')) {
+            wp_schedule_event(time(), 'daily', 'aps_aggregate_metrics');
+        }
+        
+        if (!wp_next_scheduled('aps_cleanup_metrics')) {
+            wp_schedule_event(time(), 'daily', 'aps_cleanup_metrics');
         }
     }
 }

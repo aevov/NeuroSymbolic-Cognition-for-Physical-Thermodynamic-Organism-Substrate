@@ -4,10 +4,10 @@ class APS_Pattern_Bridge {
     private $cache;
     private $metrics;
     
-    public function __construct() {
-        $this->bloom_integration = new APS_BLOOM_Integration();
-        $this->cache = new APS_Cache();
-        $this->metrics = new APS_Metrics_DB();
+    public function __construct(APS_BLOOM_Integration $bloom_integration, APS_Cache $cache, MetricsDB $metrics) {
+        $this->bloom_integration = $bloom_integration;
+        $this->cache = $cache;
+        $this->metrics = $metrics;
     }
 
     public function adapt_pattern($pattern_data) {

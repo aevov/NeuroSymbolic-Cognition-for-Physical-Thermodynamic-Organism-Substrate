@@ -8,25 +8,42 @@ use APS\Analysis\SymbolicPatternAnalyzer;
 class PatternFactory {
     private $pattern_analyzer;
     private $symbolic_analyzer;
+    private $rule_engine;
     
-    public function __construct() {
-        $this->pattern_analyzer = new PatternAnalyzer();
-        $this->symbolic_analyzer = new SymbolicPatternAnalyzer();
+    public function __construct(PatternAnalyzer $pattern_analyzer, SymbolicPatternAnalyzer $symbolic_analyzer, APS_Rule_Engine $rule_engine) {
+        $this->pattern_analyzer = $pattern_analyzer;
+        $this->symbolic_analyzer = $symbolic_analyzer;
+        $this->rule_engine = $rule_engine;
     }
     
     public function create_pattern($data, $type = null) {
         // If type is explicitly specified, use that
         if ($type === 'symbolic') {
-            return $this->symbolic_analyzer->analyze_pattern($data);
-        }
-        
+            $pattern = $this->symbolic_analyzer->analyze_pattern($data);
+            $pattern['type'] = 'symbolic_pattern';
+        } 
         // Otherwise, try to determine the best pattern type based on data
-        if ($this->is_symbolic_data($data)) {
-            return $this->symbolic_analyzer->analyze_pattern($data);
+        elseif ($this->is_symbolic_data($data)) {
+            $pattern = $this->symbolic_analyzer->analyze_pattern($data);
+            $pattern['type'] = 'symbolic_pattern';
+        }
+        // Default to standard pattern analysis
+        else {
+            $pattern = $this->pattern_analyzer->analyze_pattern($data);
+            // Ensure type is set
+            if (!isset($pattern['type'])) {
+                $pattern['type'] = 'neural_pattern';
+            }
         }
         
-        // Default to standard pattern analysis
-        return $this->pattern_analyzer->analyze_pattern($data);
+        // Validate the pattern before returning
+        $validation = $this->rule_engine->validate_pattern($pattern);
+        if ($validation !== true) {
+            // Log validation errors but still return the pattern
+            error_log('Pattern validation failed: ' . json_encode($validation));
+        }
+        
+        return $pattern;
     }
     
     private function is_symbolic_data($data) {

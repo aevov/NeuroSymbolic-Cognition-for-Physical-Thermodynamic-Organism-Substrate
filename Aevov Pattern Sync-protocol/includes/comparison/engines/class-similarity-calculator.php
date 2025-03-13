@@ -13,8 +13,8 @@ use APS\Comparison\Engines\VectorProcessor;
 class SimilarityCalculator {
     private $vector_processor;
 
-    public function __construct() {
-        $this->vector_processor = new VectorProcessor();
+    public function __construct(VectorProcessor $vector_processor) {
+        $this->vector_processor = $vector_processor;
     }
 
     public function calculate_feature_similarity($features_a, $features_b) {

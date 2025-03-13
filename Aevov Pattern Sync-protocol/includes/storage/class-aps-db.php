@@ -5,16 +5,15 @@
  * includes/storage/class-aps-db.php
  */
 class APS_DB {
-    protected $wpdb;
-    protected $table_name;
-    protected $primary_key = 'id';
-    protected $cache;
-    
-    public function __construct($table_name) {
-        global $wpdb;
+    protected wpdb $wpdb;
+    protected string $table_name;
+    protected string $primary_key = 'id';
+    protected APS_Cache $cache;
+
+    public function __construct(wpdb $wpdb, string $table_name, APS_Cache $cache) {
         $this->wpdb = $wpdb;
         $this->table_name = $wpdb->prefix . $table_name;
-        $this->cache = new APS_Cache();
+        $this->cache = $cache;
     }
 
     public function get($id) {
