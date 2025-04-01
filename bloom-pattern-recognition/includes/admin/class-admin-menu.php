@@ -6,7 +6,7 @@ namespace BLOOM\Admin;
 
 use BLOOM\Monitoring\SystemMonitor;
 use BLOOM\Processing\TensorProcessor;
-use BLOOM\Utilities\MetricsCollector;
+use BLOOM\Monitoring\MetricsCollector;
 
 class AdminMenu {
     private $plugin_slug = 'bloom-patterns';

@@ -5,8 +5,6 @@
 // includes/monitoring/class-performance-monitor.php
 namespace BLOOM\Monitoring;
 
-use BLOOM\Utilities\MetricsCollector;
-
 class PerformanceMonitor {
     private $metrics_collector;
     private $alert_thresholds;

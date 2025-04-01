@@ -2,6 +2,8 @@
 /**
  * Collects and stores system metrics
  */
+namespace BLOOM\Monitoring;
+
 class BLOOM_Metrics_Collector {
     private $metrics_cache = [];
     private $cache_lifetime = 60;

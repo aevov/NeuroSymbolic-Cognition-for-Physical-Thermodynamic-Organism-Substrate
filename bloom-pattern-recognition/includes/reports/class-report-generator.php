@@ -2,6 +2,11 @@
 /**
  * Generates comprehensive reports for BLOOM pattern analysis
  */
+
+namespace BLOOM\Reports;
+
+use BLOOM\Monitoring\BLOOM_Metrics_Collector;
+
 class BLOOM_Report_Generator {
     private $pattern_analytics;
     private $metrics_collector;

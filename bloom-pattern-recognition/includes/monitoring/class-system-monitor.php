@@ -5,8 +5,6 @@
 // includes/monitoring/class-system-monitor.php
 namespace BLOOM\Monitoring;
 
-use BLOOM\Utilities\MetricsCollector;
-
 class SystemMonitor {
     private $metrics_collector;
     private $alert_thresholds;

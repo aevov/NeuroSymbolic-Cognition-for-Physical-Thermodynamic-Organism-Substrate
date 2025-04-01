@@ -2,12 +2,12 @@
 /**
  * Handles REST API endpoints and routing
  */
-namespace BLOOM\Api;
+namespace BLOOM\API;
 
 use BLOOM\Models\PatternModel;
 use BLOOM\Monitoring\SystemMonitor;
 use BLOOM\Processing\TensorProcessor;
-use BLOOM\Utilities\DataValidator;
+use BLOOM\Monitoring\DataValidator;
 use WP_Error;
 use WP_REST_Response;
 

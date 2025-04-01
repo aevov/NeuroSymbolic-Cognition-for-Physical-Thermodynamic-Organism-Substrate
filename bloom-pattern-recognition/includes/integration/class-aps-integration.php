@@ -5,7 +5,7 @@ use BLOOM\Models\PatternModel;
 use BLOOM\Processing\TensorProcessor;
 use BLOOM\Models\ChunkModel;
 use BLOOM\Models\TensorModel;
-use BLOOM\Utilities\DataValidator;
+use BLOOM\Monitoring\DataValidator;
 
 class APSIntegration {
     private $pattern_processor;
@@ -303,7 +303,7 @@ class APSIntegration {
     }
 
     private function handle_processing_error($error, $context) {
-        $error_handler = new \BLOOM\Utilities\ErrorHandler();
+        $error_handler = new \BLOOM\Monitoring\ErrorHandler();
         $error_handler->log_error($error, [
             'component' => 'aps_integration',
             'context' => $context

@@ -2,6 +2,8 @@
 /**
  * Analyzes BLOOM patterns and their relationships across tensor chunks
  */
+namespace BLOOM\Reports;
+
 class BLOOM_Pattern_Analytics {
     private $pattern_model;
     private $tensor_model;
